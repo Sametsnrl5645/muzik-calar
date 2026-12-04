@@ -501,7 +501,8 @@ class LunaState extends ChangeNotifier {
    map['id'] = id;
    _library.insert(0, Song.fromMap(map));
    notifyListeners();
- }
+  }
+
   Future<void> deleteLibrarySong(int id) async {
     await _db.deleteSong(id);
     _library.removeWhere((s) => s.id == id);
