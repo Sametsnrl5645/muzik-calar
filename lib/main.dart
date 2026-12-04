@@ -377,8 +377,11 @@ class LunaState extends ChangeNotifier {
 
   Future<void> togglePlayPause() async {
     if (currentSong == null) return;
-    if (_isPlaying) await _player.pause();
-    else await _player.resume();
+    if (_isPlaying) {
+      await _player.pause();
+    } else {
+      await _player.resume();
+    }
     _isPlaying = !_isPlaying;
     notifyListeners();
   }
@@ -396,8 +399,11 @@ class LunaState extends ChangeNotifier {
     } else {
       nextIdx = (_currentIndex ?? -1) + 1;
       if (nextIdx >= _queue.length) {
-        if (_repeatMode == RepeatMode.all) nextIdx = 0;
-        else return;
+        if (_repeatMode == RepeatMode.all) {
+          nextIdx = 0;
+        } else {
+          return;
+        }
       }
     }
     _currentIndex = nextIdx;
@@ -411,8 +417,11 @@ class LunaState extends ChangeNotifier {
     } else {
       int prev = _currentIndex! - 1;
       if (prev < 0) {
-        if (_repeatMode == RepeatMode.all) prev = _queue.length - 1;
-        else return;
+        if (_repeatMode == RepeatMode.all) {
+          prev = _queue.length - 1;
+        } else {
+          return;
+        }
       }
       _currentIndex = prev;
       await _playCurrent();
@@ -443,8 +452,11 @@ class LunaState extends ChangeNotifier {
   }
 
   void addToQueue(Song song, {int? index}) {
-    if (index == null) _queue.add(song);
-    else _queue.insert(index.clamp(0, _queue.length), song);
+    if (index == null) {
+      _queue.add(song);
+    } else {
+      _queue.insert(index.clamp(0, _queue.length), song);
+    }
     notifyListeners();
   }
 
@@ -495,12 +507,12 @@ class LunaState extends ChangeNotifier {
     notifyListeners();
   }
 
- Future<void> addSongToLibrary(Song song) async {
-   final id = await _db.insertSong(song);
-   final map = song.toMap();
-   map['id'] = id;
-   _library.insert(0, Song.fromMap(map));
-   notifyListeners();
+  Future<void> addSongToLibrary(Song song) async {
+    final id = await _db.insertSong(song);
+    final map = song.toMap();
+    map['id'] = id;
+    _library.insert(0, Song.fromMap(map));
+    notifyListeners();
   }
 
   Future<void> deleteLibrarySong(int id) async {
@@ -656,7 +668,7 @@ class _LunaMainScreenState extends State<LunaMainScreen> {
       body: _pages[_selectedIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
-        onChanged: (i) => setState(() => _selectedIndex = i),
+        onDestinationSelected: (i) => setState(() => _selectedIndex = i),
         backgroundColor: Theme.of(context).cardColor,
         indicatorColor: const Color(0xFF38BDF8),
         destinations: const [
@@ -681,14 +693,16 @@ class _LunaMainScreenState extends State<LunaMainScreen> {
 
   Future<void> _addSongBottomSheet(BuildContext context) async {
     final state = context.read<LunaState>();
-    final audioResult = await FilePicker.platform.pickFiles(
+    final audioResult = await FilePicker.pickFiles(
       type: FileType.audio,
       allowMultiple: false,
     );
-    if (audioResult == null || audioResult.files.single.path == null) return;
+    if (audioResult == null || audioResult.files.isEmpty || audioResult.files.first.path == null) {
+      return;
+    }
 
-    final audioPath = audioResult.files.single.path!;
-    final fileName = audioResult.files.single.name;
+    final audioPath = audioResult.files.first.path!;
+    final fileName = audioResult.files.first.name;
 
     String? albumArtPath;
     final picked = await ImagePicker().pickImage(
@@ -1040,7 +1054,9 @@ class LunaArtistsList extends StatelessWidget {
     return Consumer<LunaState>(
       builder: (context, state, child) {
         final artists = <String>{};
-        for (final s in state.library) if (s.artist != null) artists.add(s.artist!);
+        for (final s in state.library) {
+          if (s.artist != null) artists.add(s.artist!);
+        }
         final list = artists.toList()..sort();
         return ListView.builder(
           itemCount: list.length,
@@ -1066,7 +1082,9 @@ class LunaAlbumsList extends StatelessWidget {
     return Consumer<LunaState>(
       builder: (context, state, child) {
         final albums = <String>{};
-        for (final s in state.library) if (s.album != null) albums.add(s.album!);
+        for (final s in state.library) {
+          if (s.album != null) albums.add(s.album!);
+        }
         final list = albums.toList()..sort();
         return ListView.builder(
           itemCount: list.length,
@@ -1092,7 +1110,9 @@ class LunaGenresList extends StatelessWidget {
     return Consumer<LunaState>(
       builder: (context, state, child) {
         final genres = <String>{};
-        for (final s in state.library) if (s.genre != null) genres.add(s.genre!);
+        for (final s in state.library) {
+          if (s.genre != null) genres.add(s.genre!);
+        }
         final list = genres.toList()..sort();
         return ListView.builder(
           itemCount: list.length,
@@ -1351,7 +1371,9 @@ class LunaSettings extends StatelessWidget {
                 context: context,
                 applicationName: 'Luna : music player',
                 applicationVersion: '1.0.0',
-                description: 'Eksiksiz kapsamlı mobil müzik çalar.',
+                children: const [
+                  Text('Eksiksiz kapsamlı mobil müzik çalar.'),
+                ],
               ),
             ),
           ],
