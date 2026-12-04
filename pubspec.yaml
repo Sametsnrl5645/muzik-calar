@@ -26,9 +26,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/luna_music_logo.png
+    - assets/images/luna_music_logo.jpg
 
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/images/luna_music_logo.png"
+  image_path: "assets/images/luna_music_logo.jpg"
