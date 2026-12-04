@@ -495,13 +495,13 @@ class LunaState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addSongToLibrary(Song song) async {
-    final id = await _db.insertSong(song);
-    final newSong = song.copyWith();
-    _library.insert(0, newSong..id = id);
-    notifyListeners();
-  }
-
+ Future<void> addSongToLibrary(Song song) async {
+   final id = await _db.insertSong(song);
+   final map = song.toMap();
+   map['id'] = id;
+   _library.insert(0, Song.fromMap(map));
+   notifyListeners();
+ }
   Future<void> deleteLibrarySong(int id) async {
     await _db.deleteSong(id);
     _library.removeWhere((s) => s.id == id);
