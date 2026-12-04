@@ -10,6 +10,8 @@ import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
+const String kLunaLogoAsset = 'assets/images/luna_music_logo.jpg';
+
 void main() => runApp(const LunaApp());
 
 // ============================================================
@@ -963,15 +965,18 @@ class _LarkVinylDiscState extends State<LarkVinylDisc>
   @override
   void dispose() {
     _spinCtrl.dispose();
-    _pulseCtrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasArt = widget.song != null &&
+    final hasCustomArt = widget.song != null &&
         widget.song!.albumArtPath != null &&
         File(widget.song!.albumArtPath!).existsSync();
+
+    final ImageProvider coverProvider = hasCustomArt
+        ? FileImage(File(widget.song!.albumArtPath!))
+        : const AssetImage(kLunaLogoAsset);
 
     return AnimatedBuilder(
       animation: Listenable.merge([_spinCtrl, _pulseCtrl]),
@@ -1009,38 +1014,22 @@ class _LarkVinylDiscState extends State<LarkVinylDisc>
                     color: const Color(0xFF38BDF8).withOpacity(0.45),
                     width: 2.5,
                   ),
-                  image: hasArt
-                      ? DecorationImage(
-                          image: FileImage(File(widget.song!.albumArtPath!)),
-                          fit: BoxFit.cover,
-                        )
-                      : null,
-                  color: hasArt ? null : const Color(0xFF1E293B),
+                  image: DecorationImage(
+                    image: coverProvider,
+                    fit: BoxFit.cover,
+                  ),
                 ),
-                child: hasArt
-                    ? Center(
-                        child: Container(
-                          width: 26,
-                          height: 26,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(0xFF0F172A),
-                            border: Border.all(color: const Color(0xFF38BDF8), width: 2),
-                          ),
-                        ),
-                      )
-                    : Center(
-                        child: Text(
-                          widget.song?.name.isNotEmpty == true
-                              ? widget.song!.name[0].toUpperCase()
-                              : 'L',
-                          style: TextStyle(
-                            color: const Color(0xFF38BDF8),
-                            fontSize: widget.size / 3.2,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
+                child: Center(
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFF0F172A),
+                      border: Border.all(color: const Color(0xFF38BDF8), width: 2),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -1051,9 +1040,13 @@ class _LarkVinylDiscState extends State<LarkVinylDisc>
 }
 
 Widget lunaAlbumArt(Song? song, {double size = 48, bool animate = false}) {
-  final hasArt = song != null &&
+  final hasCustomArt = song != null &&
       song.albumArtPath != null &&
       File(song.albumArtPath!).existsSync();
+
+  final ImageProvider coverProvider = hasCustomArt
+      ? FileImage(File(song.albumArtPath!))
+      : const AssetImage(kLunaLogoAsset);
 
   return AnimatedContainer(
     duration: const Duration(milliseconds: 250),
@@ -1061,22 +1054,10 @@ Widget lunaAlbumArt(Song? song, {double size = 48, bool animate = false}) {
     height: size,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(size * 0.28),
-      gradient: hasArt
-          ? null
-          : LinearGradient(
-              colors: [
-                const Color(0xFF38BDF8).withOpacity(0.28),
-                const Color(0xFF818CF8).withOpacity(0.24),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-      image: hasArt
-          ? DecorationImage(
-              image: FileImage(File(song.albumArtPath!)),
-              fit: BoxFit.cover,
-            )
-          : null,
+      image: DecorationImage(
+        image: coverProvider,
+        fit: BoxFit.cover,
+      ),
       boxShadow: animate
           ? [
               BoxShadow(
@@ -1086,18 +1067,6 @@ Widget lunaAlbumArt(Song? song, {double size = 48, bool animate = false}) {
             ]
           : null,
     ),
-    child: hasArt
-        ? null
-        : Center(
-            child: Text(
-              song?.name.isNotEmpty == true ? song!.name[0].toUpperCase() : 'L',
-              style: TextStyle(
-                color: const Color(0xFF38BDF8),
-                fontSize: size * 0.42,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
   );
 }
 
@@ -1169,6 +1138,16 @@ class _LunaMainScreenState extends State<LunaMainScreen> {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset(
+                kLunaLogoAsset,
+                width: 28,
+                height: 28,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(width: 8),
             const Text('Luna : Lark Vibe'),
             const SizedBox(width: 8),
             LarkEqualizerBars(
@@ -1297,12 +1276,12 @@ class _LunaMainScreenState extends State<LunaMainScreen> {
     final audioResult = await FilePicker.pickFiles(
       type: FileType.audio,
     );
-    if (audioResult.isEmpty || audioResult.first.path == null) {
+    if (audioResult == null || audioResult.files.isEmpty || audioResult.files.first.path == null) {
       return;
     }
 
-    final audioPath = audioResult.first.path!;
-    final fileName = audioResult.first.name;
+    final audioPath = audioResult.files.first.path!;
+    final fileName = audioResult.files.first.name;
 
     String? albumArtPath;
     final picked = await ImagePicker().pickImage(
@@ -1384,12 +1363,20 @@ class LunaNowPlaying extends StatelessWidget {
                   flex: 3,
                   child: Center(
                     child: song == null
-                        ? const Column(
+                        ? Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.music_note, size: 80, color: Color(0xFF38BDF8)),
-                              SizedBox(height: 16),
-                              Text('Şarkı yok', style: TextStyle(fontSize: 18, color: Colors.grey)),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(24),
+                                child: Image.asset(
+                                  kLunaLogoAsset,
+                                  width: 110,
+                                  height: 110,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              const Text('Şarkı yok', style: TextStyle(fontSize: 18, color: Colors.grey)),
                             ],
                           )
                         : SingleChildScrollView(
@@ -1675,6 +1662,7 @@ class LunaSongsList extends StatelessWidget {
               title: Text(s.name),
               subtitle: Text('${s.artist ?? 'Bilinmeyen'} - ${s.album ?? 'Albüm Yok'}'),
               trailing: Row(
+                mainAxisSize: dynamic;
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
@@ -2026,11 +2014,20 @@ class LunaSettings extends StatelessWidget {
             const Divider(),
             ListTile(
               title: const Text('Hakkında'),
-              subtitle: const Text('Luna : music player v1.2.0'),
+              subtitle: const Text('Luna : music player v1.3.0'),
               onTap: () => showAboutDialog(
                 context: context,
                 applicationName: 'Luna : music player',
-                applicationVersion: '1.2.0',
+                applicationVersion: '1.3.0',
+                applicationIcon: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.asset(
+                    kLunaLogoAsset,
+                    width: 48,
+                    height: 48,
+                    fit: BoxFit.cover,
+                  ),
+                ),
                 children: const [
                   Text('Lark Player tarzı animasyonlu, duraklat/durdur ayrı ve otomatik oynatmalı müzik çalar.'),
                 ],
