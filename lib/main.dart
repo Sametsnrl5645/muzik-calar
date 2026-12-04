@@ -10,8 +10,6 @@ import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
-const String kLunaLogoAsset = 'assets/images/luna_music_logo.jpg';
-
 void main() => runApp(const LunaApp());
 
 // ============================================================
@@ -335,7 +333,6 @@ class LunaState extends ChangeNotifier {
   }
 
   Future<void> _initPlayer() async {
-    // Lark Player tarzı kilit ekranı ve bildirim çubuğu entegrasyonu
     try {
       await _player.setPlayerMode(PlayerMode.mediaPlayer);
       await _player.setAudioContext(
@@ -351,6 +348,7 @@ class LunaState extends ChangeNotifier {
             category: AVAudioSessionCategory.playback,
             options: const {
               AVAudioSessionOptions.allowBluetooth,
+              AVAudioSessionOptions.allowBluetoothA2dp,
             },
           ),
         ),
@@ -966,13 +964,9 @@ class _LarkVinylDiscState extends State<LarkVinylDisc>
 
   @override
   Widget build(BuildContext context) {
-    final hasCustomArt = widget.song != null &&
+    final hasArt = widget.song != null &&
         widget.song!.albumArtPath != null &&
         File(widget.song!.albumArtPath!).existsSync();
-
-    final ImageProvider coverProvider = hasCustomArt
-        ? FileImage(File(widget.song!.albumArtPath!))
-        : AssetImage(kLunaLogoAsset);
 
     return AnimatedBuilder(
       animation: Listenable.merge([_spinCtrl, _pulseCtrl]),
@@ -1010,22 +1004,36 @@ class _LarkVinylDiscState extends State<LarkVinylDisc>
                     color: const Color(0xFF38BDF8).withOpacity(0.45),
                     width: 2.5,
                   ),
-                  image: DecorationImage(
-                    image: coverProvider,
-                    fit: BoxFit.cover,
-                  ),
+                  image: hasArt
+                      ? DecorationImage(
+                          image: FileImage(File(widget.song!.albumArtPath!)),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
+                  color: hasArt ? null : const Color(0xFF1E293B),
                 ),
-                child: Center(
-                  child: Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFF0F172A),
-                      border: Border.all(color: const Color(0xFF38BDF8), width: 2),
-                    ),
-                  ),
-                ),
+                child: hasArt
+                    ? Center(
+                        child: Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFF0F172A),
+                            border: Border.all(color: const Color(0xFF38BDF8), width: 2),
+                          ),
+                        ),
+                      )
+                    : Center(
+                        child: ClipOval(
+                          child: Image.asset(
+                            'assets/images/luna_music_logo.jpg',
+                            width: widget.size * 0.72,
+                            height: widget.size * 0.72,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
               ),
             ),
           ),
@@ -1036,13 +1044,9 @@ class _LarkVinylDiscState extends State<LarkVinylDisc>
 }
 
 Widget lunaAlbumArt(Song? song, {double size = 48, bool animate = false}) {
-  final hasCustomArt = song != null &&
+  final hasArt = song != null &&
       song.albumArtPath != null &&
       File(song.albumArtPath!).existsSync();
-
-  final ImageProvider coverProvider = hasCustomArt
-      ? FileImage(File(song.albumArtPath!))
-      : AssetImage(kLunaLogoAsset);
 
   return AnimatedContainer(
     duration: const Duration(milliseconds: 250),
@@ -1050,10 +1054,22 @@ Widget lunaAlbumArt(Song? song, {double size = 48, bool animate = false}) {
     height: size,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(size * 0.28),
-      image: DecorationImage(
-        image: coverProvider,
-        fit: BoxFit.cover,
-      ),
+      gradient: hasArt
+          ? null
+          : LinearGradient(
+              colors: [
+                const Color(0xFF38BDF8).withOpacity(0.28),
+                const Color(0xFF818CF8).withOpacity(0.24),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+      image: hasArt
+          ? DecorationImage(
+              image: FileImage(File(song.albumArtPath!)),
+              fit: BoxFit.cover,
+            )
+          : null,
       boxShadow: animate
           ? [
               BoxShadow(
@@ -1063,6 +1079,15 @@ Widget lunaAlbumArt(Song? song, {double size = 48, bool animate = false}) {
             ]
           : null,
     ),
+    child: hasArt
+        ? null
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(size * 0.28),
+            child: Image.asset(
+              'assets/images/luna_music_logo.jpg',
+              fit: BoxFit.cover,
+            ),
+          ),
   );
 }
 
@@ -1134,16 +1159,6 @@ class _LunaMainScreenState extends State<LunaMainScreen> {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                kLunaLogoAsset,
-                width: 28,
-                height: 28,
-                fit: BoxFit.cover,
-              ),
-            ),
-            const SizedBox(width: 8),
             const Text('Luna : Lark Vibe'),
             const SizedBox(width: 8),
             LarkEqualizerBars(
@@ -1271,7 +1286,7 @@ class _LunaMainScreenState extends State<LunaMainScreen> {
     final audioResult = await FilePicker.pickFiles(
       type: FileType.audio,
     );
-    if (audioResult == null || audioResult.isEmpty || audioResult.first.path == null) {
+    if (audioResult.isEmpty || audioResult.first.path == null) {
       return;
     }
 
@@ -1364,7 +1379,7 @@ class LunaNowPlaying extends StatelessWidget {
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(24),
                                 child: Image.asset(
-                                  kLunaLogoAsset,
+                                  'assets/images/luna_music_logo.jpg',
                                   width: 110,
                                   height: 110,
                                   fit: BoxFit.cover,
@@ -1765,7 +1780,7 @@ class LunaGenresList extends StatelessWidget {
 }
 
 // ============================================================
-// ÇALMA LISTELERİ
+// ÇALMA LİSTELERİ
 // ============================================================
 class LunaPlaylists extends StatelessWidget {
   const LunaPlaylists({super.key});
@@ -2007,20 +2022,11 @@ class LunaSettings extends StatelessWidget {
             const Divider(),
             ListTile(
               title: const Text('Hakkında'),
-              subtitle: const Text('Luna : music player v1.3.0'),
+              subtitle: const Text('Luna : music player v1.2.0'),
               onTap: () => showAboutDialog(
                 context: context,
                 applicationName: 'Luna : music player',
-                applicationVersion: '1.3.0',
-                applicationIcon: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(
-                    kLunaLogoAsset,
-                    width: 48,
-                    height: 48,
-                    fit: BoxFit.cover,
-                  ),
-                ),
+                applicationVersion: '1.2.0',
                 children: const [
                   Text('Lark Player tarzı animasyonlu, duraklat/durdur ayrı ve otomatik oynatmalı müzik çalar.'),
                 ],
