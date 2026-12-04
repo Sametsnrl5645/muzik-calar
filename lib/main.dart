@@ -351,7 +351,6 @@ class LunaState extends ChangeNotifier {
             category: AVAudioSessionCategory.playback,
             options: const {
               AVAudioSessionOptions.allowBluetooth,
-              AVAudioSessionOptions.allowBluetoothA2dp,
             },
           ),
         ),
@@ -464,7 +463,6 @@ class LunaState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Gerçek DURAKLATMA (şarkıyı başa sarmadan mevcut konumda tutar)
   Future<void> pause() async {
     if (currentSong == null) return;
     await _player.pause();
@@ -472,7 +470,6 @@ class LunaState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Duraklatılan yerden DEVAM ET
   Future<void> resume() async {
     if (currentSong == null) return;
     if (_player.source == null) {
@@ -486,7 +483,6 @@ class LunaState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Gerçek DURDURMA (oynatmayı tamamen durdurur ve konumu 00:00 yapar)
   Future<void> stopPlayback() async {
     await _player.stop();
     _position = Duration.zero;
@@ -494,7 +490,6 @@ class LunaState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Ana oynat/duraklat butonu: şarkı başa sarılmadan duraklatır veya devam eder
   Future<void> togglePlayPause() async {
     if (currentSong == null) {
       if (_library.isNotEmpty) {
@@ -965,6 +960,7 @@ class _LarkVinylDiscState extends State<LarkVinylDisc>
   @override
   void dispose() {
     _spinCtrl.dispose();
+    _pulseCtrl.dispose();
     super.dispose();
   }
 
@@ -976,7 +972,7 @@ class _LarkVinylDiscState extends State<LarkVinylDisc>
 
     final ImageProvider coverProvider = hasCustomArt
         ? FileImage(File(widget.song!.albumArtPath!))
-        : const AssetImage(kLunaLogoAsset);
+        : AssetImage(kLunaLogoAsset);
 
     return AnimatedBuilder(
       animation: Listenable.merge([_spinCtrl, _pulseCtrl]),
@@ -1046,7 +1042,7 @@ Widget lunaAlbumArt(Song? song, {double size = 48, bool animate = false}) {
 
   final ImageProvider coverProvider = hasCustomArt
       ? FileImage(File(song.albumArtPath!))
-      : const AssetImage(kLunaLogoAsset);
+      : AssetImage(kLunaLogoAsset);
 
   return AnimatedContainer(
     duration: const Duration(milliseconds: 250),
@@ -1181,7 +1177,6 @@ class _LunaMainScreenState extends State<LunaMainScreen> {
               ),
             ),
           ),
-          // Alt mini bar: sekme değiştirirken bile şarkı durumu her an görünür ve kontrol edilir
           if (_selectedIndex != 0 && song != null)
             AnimatedContainer(
               duration: const Duration(milliseconds: 250),
@@ -1276,12 +1271,12 @@ class _LunaMainScreenState extends State<LunaMainScreen> {
     final audioResult = await FilePicker.pickFiles(
       type: FileType.audio,
     );
-    if (audioResult == null || audioResult.files.isEmpty || audioResult.files.first.path == null) {
+    if (audioResult == null || audioResult.isEmpty || audioResult.first.path == null) {
       return;
     }
 
-    final audioPath = audioResult.files.first.path!;
-    final fileName = audioResult.files.first.name;
+    final audioPath = audioResult.first.path!;
+    final fileName = audioResult.first.name;
 
     String? albumArtPath;
     final picked = await ImagePicker().pickImage(
@@ -1461,7 +1456,6 @@ class LunaNowPlaying extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                // Duraklat/Oynat + Ayrı Durdur butonu
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -1662,7 +1656,6 @@ class LunaSongsList extends StatelessWidget {
               title: Text(s.name),
               subtitle: Text('${s.artist ?? 'Bilinmeyen'} - ${s.album ?? 'Albüm Yok'}'),
               trailing: Row(
-                mainAxisSize: dynamic;
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
