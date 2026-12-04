@@ -695,14 +695,13 @@ class _LunaMainScreenState extends State<LunaMainScreen> {
     final state = context.read<LunaState>();
     final audioResult = await FilePicker.pickFiles(
       type: FileType.audio,
-      allowMultiple: false,
     );
-    if (audioResult == null || audioResult.files.isEmpty || audioResult.files.first.path == null) {
+    if (audioResult.isEmpty || audioResult.first.path == null) {
       return;
     }
 
-    final audioPath = audioResult.files.first.path!;
-    final fileName = audioResult.files.first.name;
+    final audioPath = audioResult.first.path!;
+    final fileName = audioResult.first.name;
 
     String? albumArtPath;
     final picked = await ImagePicker().pickImage(
