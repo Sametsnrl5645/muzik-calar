@@ -348,7 +348,7 @@ class LunaState extends ChangeNotifier {
             category: AVAudioSessionCategory.playback,
             options: const {
               AVAudioSessionOptions.allowBluetooth,
-              AVAudioSessionOptions.allowBluetoothA2dp,
+              AVAudioSessionOptions.allowBluetoothA2DP,
             },
           ),
         ),
