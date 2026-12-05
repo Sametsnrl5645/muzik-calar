@@ -28,6 +28,9 @@ jobs:
 
       - name: Build release APK
         run: flutter build apk --release
+      - name: Generate missing Android project files
+        if: hashFiles('android/app/build.gradle') == '' && hashFiles('android/app/build.gradle.kts') == ''
+        run: flutter create --platforms=android .
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
